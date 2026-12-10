@@ -6,11 +6,13 @@ The [E000 protocol](../experiments/e000-gallinaro-baseline/PROTOCOL.md) records 
 
 The Hambach cluster smoke test passed on 2026-12-10, as reported in the run log. PyNEST loaded from the cluster build with `iaf_psc_delta`, the cue and blank simulations finished, the regenerated summary matched, and the manifest reported `passed`. The cluster run artifacts are under `results/e000/` on Hambach.
 
-The reference-size early-growth benchmark runner is implemented. Four local unit tests passed for configuration, metrics and diagnostic accounting. The compatible PyNEST build is currently available on Hambach from the previous smoke run; the new benchmark has not yet been exercised against it.
+The reference-size early-growth benchmark completed on Hambach on 2026-12-10, as reported in the run output. For 12,500 neurons and 1 s of simulated time, setup took 1.31 s, simulation took 10.12 s, diagnostics took 0.84 s, and peak RSS was 1,203,188 KiB. E→E mean indegree reached 4 from an empty projection. The static projections had 2,500,000 E→I contacts and 3,125,000 inhibitory contacts. The recorded excitatory and inhibitory population rates were 0.9485 Hz and 4.2524 Hz during early growth. These measurements describe the initial network build and growth. Budgeting the replication requires timing and memory at representative recurrent connectivity.
+
+The benchmark runner now supports a configurable growth warm-up and consecutive timed windows with rate and recurrent-indegree diagnostics. Six local unit tests passed. The new warm-up path still needs a PyNEST run on Hambach.
 
 ## Next milestone
 1. Agree on the adapted reference schedule and delay and lock numerical acceptance criteria, cue windows, seed policy and compute budget.
-2. Verify the small benchmark against PyNEST on Hambach, then measure early-growth resource use at reference size. Measure resource use at representative recurrent connectivity before budgeting the full run.
+2. Measure resource use at representative recurrent connectivity before budgeting the full run.
 3. Run E000 and validate it before proceeding to a spatial experiment.
 
 Draft protocols are filed under [Gallinaro baseline](../experiments/e000-gallinaro-baseline/PROTOCOL.md) and [spatial congruence](../experiments/spatial-congruence/PROTOCOL.md).
