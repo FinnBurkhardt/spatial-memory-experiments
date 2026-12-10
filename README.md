@@ -11,3 +11,17 @@ The [experiment plan](docs/spatial-memory-experiment-plan.md) describes the Gall
 - [Gallinaro baseline protocol](experiments/e000-gallinaro-baseline/PROTOCOL.md)
 - [Spatial congruence protocol draft](experiments/spatial-congruence/PROTOCOL.md)
 - [Experiment design skill](.agents/skills/experiment-design/SKILL.md)
+
+## E000 cluster benchmark
+
+On a Linux compute node with the qualified PyNEST build active, run this from the repository root:
+
+```bash
+RUN="results/e000/cluster-benchmark-$(date -u +%Y%m%dT%H%M%SZ)"
+python experiments/e000-gallinaro-baseline/run_benchmark.py "$RUN" \
+  --duration-ms 1000 \
+  --backend-revision 420f01de672170826f81475b34f23e10c8855edd
+cat "$RUN/benchmark.json"
+```
+
+This runs one second of early growth from an empty E→E projection at the reference population sizes. It uses the smoke test's 1 ms delay and native nonspatial rewiring, with static indegrees scaled to 1,000 excitatory and 250 inhibitory inputs for the corresponding projections. The output includes separate setup, simulation and diagnostic timings, process peak RSS in KiB, and recorded spike and contact counts. The manifest includes the resolved settings and run status. Early growth measures resource use before the recurrent network fills in, so treat the timing and memory as initial measurements. A later benchmark at a representative recurrent degree is needed to budget the full replication. Pass `--small` for the 100-neuron check.

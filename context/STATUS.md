@@ -4,9 +4,13 @@ E000 local software smoke test passed on 2026-12-05. NEST `3.9.0-post0.dev14` wa
 
 The [E000 protocol](../experiments/e000-gallinaro-baseline/PROTOCOL.md) records the source pin, paper/code differences and reproduction commands. A reference-size replication remains pending.
 
+The Hambach cluster smoke test passed on 2026-12-10, as reported in the run log. PyNEST loaded from the cluster build with `iaf_psc_delta`, the cue and blank simulations finished, the regenerated summary matched, and the manifest reported `passed`. The cluster run artifacts are under `results/e000/` on Hambach.
+
+The reference-size early-growth benchmark runner is implemented. Four local unit tests passed for configuration, metrics and diagnostic accounting. The compatible PyNEST build is currently available on Hambach from the previous smoke run; the new benchmark has not yet been exercised against it.
+
 ## Next milestone
 1. Agree on the adapted reference schedule and delay and lock numerical acceptance criteria, cue windows, seed policy and compute budget.
-2. Implement the reference-size run and measure representative resource use locally before seeking approval for a full-duration run.
+2. Verify the small benchmark against PyNEST on Hambach, then measure early-growth resource use at reference size. Measure resource use at representative recurrent connectivity before budgeting the full run.
 3. Run E000 and validate it before proceeding to a spatial experiment.
 
 Draft protocols are filed under [Gallinaro baseline](../experiments/e000-gallinaro-baseline/PROTOCOL.md) and [spatial congruence](../experiments/spatial-congruence/PROTOCOL.md).

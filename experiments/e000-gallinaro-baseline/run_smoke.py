@@ -10,8 +10,6 @@ import platform
 import subprocess
 import sys
 
-import numpy as np
-
 from smoke_metrics import summarize
 
 
@@ -53,6 +51,8 @@ ELEMENTS = ("Axon_exc", "Den_exc")
 
 
 def contacts(nest, model):
+    import numpy as np
+
     edges = nest.GetConnections(synapse_model=model)
     if not len(edges):
         return []
@@ -65,8 +65,7 @@ def states(excitatory):
     return excitatory.get("synaptic_elements")
 
 
-def run_branch(nest, seed, cue):
-    cfg = CONFIG
+def build_network(nest, seed, cfg, before_devices=None):
     nest.ResetKernel()
     nest.resolution = cfg["resolution_ms"]
     nest.local_num_threads = cfg["local_num_threads"]
@@ -79,7 +78,6 @@ def run_branch(nest, seed, cue):
     })
     inh = nest.Create(cfg["neuron_model"], cfg["n_inhibitory"], params=cfg["neuron_parameters"])
     assembly = exc[:cfg["assembly_size"]]
-    gids = set(exc.tolist())
     positive = {"weight": cfg["weight_mv"], "delay": cfg["delay_ms"]}
     negative = {**positive, "weight": -cfg["inhibition_ratio"] * cfg["weight_mv"]}
     for model, params in (("ee_sp", positive), ("ei_fixed", positive), ("ix_fixed", negative)):
@@ -92,10 +90,7 @@ def run_branch(nest, seed, cue):
         "rule": "fixed_indegree", "indegree": cfg["static_indegrees"]["IX"],
         "allow_autapses": cfg["allow_autapses"],
     }, "ix_fixed")
-    static_before = [contacts(nest, model) for model in ("ei_fixed", "ix_fixed")]
-
-    record = nest.Create("spike_recorder")
-    nest.Connect(exc + inh, record)
+    extra = before_devices(exc, inh) if before_devices else None
     drive = nest.Create("poisson_generator", 2, {"rate": cfg["background_hz"]})
     nest.Connect(drive[0], assembly, syn_spec=positive)
     nest.Connect(drive[1], exc[cfg["assembly_size"]:] + inh, syn_spec=positive)
@@ -112,6 +107,22 @@ def run_branch(nest, seed, cue):
             "use_gaussian_kernel", "spatial_matching_algorithm", "spatial_preference_sampler"
         )
     })
+    return exc, inh, assembly, drive, extra
+
+
+def run_branch(nest, seed, cue):
+    cfg = CONFIG
+
+    def setup_recording(exc, inh):
+        static_before = [contacts(nest, model) for model in ("ei_fixed", "ix_fixed")]
+        record = nest.Create("spike_recorder")
+        nest.Connect(exc + inh, record)
+        return static_before, record
+
+    exc, inh, assembly, drive, (static_before, record) = build_network(
+        nest, seed, cfg, before_devices=setup_recording
+    )
+    gids = set(exc.tolist())
     if contacts(nest, "ee_sp"):
         raise RuntimeError("The initial E→E projection must be empty")
     nest.Simulate(cfg["growth_ms"])
@@ -166,6 +177,8 @@ def digest(path):
 
 
 def main():
+    import numpy as np
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new directory for this attempt")
     parser.add_argument("--seed", type=int, default=13)
