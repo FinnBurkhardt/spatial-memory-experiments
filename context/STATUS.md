@@ -8,7 +8,11 @@ The Hambach cluster smoke test passed on 2026-12-10, as reported in the run log.
 
 The reference-size early-growth benchmark completed on Hambach on 2026-12-10, as reported in the run output. For 12,500 neurons and 1 s of simulated time, setup took 1.31 s, simulation took 10.12 s, diagnostics took 0.84 s, and peak RSS was 1,203,188 KiB. E→E mean indegree reached 4 from an empty projection. The static projections had 2,500,000 E→I contacts and 3,125,000 inhibitory contacts. The recorded excitatory and inhibitory population rates were 0.9485 Hz and 4.2524 Hz during early growth. These measurements describe the initial network build and growth. Budgeting the replication requires timing and memory at representative recurrent connectivity.
 
-The benchmark runner now supports a configurable growth warm-up and consecutive timed windows with rate and recurrent-indegree diagnostics. Six local unit tests passed. The new warm-up path still needs a PyNEST run on Hambach.
+The reference-size warm-up benchmark completed on Hambach on 2026-12-10, as reported in the run output. Ten simulated seconds of warm-up took 100.73 s. The three subsequent 1 s windows took 10.28, 10.37 and 10.74 s, with process peak RSS of 1,222,840 KiB. E→E mean indegree increased from 38.3516 to 49.3568 over those windows. Mean excitatory and inhibitory rates were 0.9916 Hz and 4.3204 Hz. Recurrent connectivity was still growing and the excitatory rate was below the published 8 Hz target, so the run profiles early growth before equilibration. Six local unit tests passed for the benchmark and smoke metrics.
+
+The 100 s growth benchmark completed on Hambach using the persistent pinned PyNEST build, as reported in the run output. Warm-up took 892.79 s and three 10 s windows took 302.47 s in total, with process peak RSS of 1,585,556 KiB. Across simulated seconds 100–130, E→E mean indegree rose from 350.91 to 451.05 and the excitatory rate rose from 1.32 to 1.43 Hz across windows. The network was still growing and below the 8 Hz reference target. The next baseline check uses the published 500 s growth duration before measuring rate and connectivity again.
+
+Hambach array 5851 timed out at the four-hour wall limit for seeds 13–15. The last simulated time and peak memory are unknown. The runner now supports periodic warm-up progress logging.
 
 ## Next milestone
 1. Agree on the adapted reference schedule and delay and lock numerical acceptance criteria, cue windows, seed policy and compute budget.

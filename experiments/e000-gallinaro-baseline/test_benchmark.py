@@ -32,6 +32,7 @@ class BenchmarkTest(unittest.TestCase):
     @patch("run_benchmark.build_network")
     def test_warmup_and_windows_have_separate_counts(self, build_network):
         config = benchmark_config(True, 500, warmup_ms=1000, windows=2)
+        config["progress_ms"] = 600
         nest = Mock()
         nest.GetConnections.side_effect = [
             [], [None] * 80, [None] * 120, [None] * 160,
@@ -47,7 +48,7 @@ class BenchmarkTest(unittest.TestCase):
         nest.Simulate.side_effect = simulate
         build_network.return_value = (range(80), range(20), None, None, (record_e, record_i))
         result = measure(nest, config, seed=13)
-        self.assertEqual(nest.Simulate.call_args_list, [call(1000), call(500), call(500)])
+        self.assertEqual(nest.Simulate.call_args_list, [call(600), call(400), call(500), call(500)])
         self.assertEqual(result["warmup_simulated_seconds"], 1)
         self.assertEqual(result["simulated_seconds"], 1)
         first, second = result["measurement_windows"]

@@ -57,7 +57,17 @@ def measure(nest, config, seed):
     warmup_seconds = 0.0
     if config["warmup_ms"]:
         start = time.perf_counter()
-        nest.Simulate(config["warmup_ms"])
+        remaining = config["warmup_ms"]
+        interval = config.get("progress_ms") or remaining
+        while remaining:
+            step = min(interval, remaining)
+            nest.Simulate(step)
+            remaining -= step
+            if config.get("progress_ms"):
+                elapsed = time.perf_counter() - start
+                print(f"Warm-up {config['warmup_ms'] - remaining:g}/{config['warmup_ms']:g} ms"
+                      f" simulated, {elapsed:.1f} s wall, peak RSS "
+                      f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss} KiB", flush=True)
         warmup_seconds = time.perf_counter() - start
     window_start_ee = len(nest.GetConnections(synapse_model="ee_sp")) if config["warmup_ms"] else initial_ee
 
@@ -128,6 +138,7 @@ def main():
     parser.add_argument("output", type=Path, help="new directory for this attempt")
     parser.add_argument("--duration-ms", type=float, required=True, help="length of one timed window")
     parser.add_argument("--warmup-ms", type=float, default=0, help="untimed growth before recording")
+    parser.add_argument("--progress-ms", type=int, default=0, help="warm-up logging interval, 0 disables")
     parser.add_argument("--windows", type=int, default=1, help="number of consecutive timed windows")
     parser.add_argument("--backend-revision", required=True, help="Git revision of the NEST build")
     parser.add_argument("--seed", type=int, default=13)
@@ -139,6 +150,10 @@ def main():
         config = benchmark_config(args.small, args.duration_ms, args.warmup_ms, args.windows)
     except ValueError as error:
         parser.error(str(error))
+
+    if args.progress_ms < 0 or args.progress_ms % config["sp_update_ms"]:
+        parser.error("--progress-ms must be zero or a positive multiple of the SP update interval")
+    config["progress_ms"] = args.progress_ms
 
     directory = Path(__file__).resolve().parent
 
