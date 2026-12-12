@@ -1,0 +1,22 @@
+{
+  "reference": {
+    "growth_ms": 500000,
+    "training_ms": 150000,
+    "rest_ms": 150000,
+    "cycles": 10,
+    "readout_cycles": [0, 8, 10],
+    "log_interval_ms": 15000,
+    "recall_wash_in_ms": 2000,
+    "recall_ms": 1000
+  },
+  "small": {
+    "growth_ms": 800,
+    "training_ms": 400,
+    "rest_ms": 400,
+    "cycles": 2,
+    "readout_cycles": [0, 1, 2],
+    "log_interval_ms": 200,
+    "recall_wash_in_ms": 200,
+    "recall_ms": 200
+  }
+}

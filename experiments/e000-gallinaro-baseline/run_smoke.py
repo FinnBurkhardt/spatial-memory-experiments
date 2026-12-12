@@ -65,7 +65,7 @@ def states(excitatory):
     return excitatory.get("synaptic_elements")
 
 
-def build_network(nest, seed, cfg, before_devices=None):
+def build_network(nest, seed, cfg, before_devices=None, split_control=False):
     nest.ResetKernel()
     nest.resolution = cfg["resolution_ms"]
     nest.local_num_threads = cfg["local_num_threads"]
@@ -91,9 +91,14 @@ def build_network(nest, seed, cfg, before_devices=None):
         "allow_autapses": cfg["allow_autapses"],
     }, "ix_fixed")
     extra = before_devices(exc, inh) if before_devices else None
-    drive = nest.Create("poisson_generator", 2, {"rate": cfg["background_hz"]})
+    size = cfg["assembly_size"]
+    drive = nest.Create("poisson_generator", 3 if split_control else 2, {"rate": cfg["background_hz"]})
     nest.Connect(drive[0], assembly, syn_spec=positive)
-    nest.Connect(drive[1], exc[cfg["assembly_size"]:] + inh, syn_spec=positive)
+    if split_control:
+        nest.Connect(drive[1], exc[size:2 * size], syn_spec=positive)
+        nest.Connect(drive[2], exc[2 * size:] + inh, syn_spec=positive)
+    else:
+        nest.Connect(drive[1], exc[size:] + inh, syn_spec=positive)
     nest.structural_plasticity_synapses = {
         "ee": {
             "synapse_model": "ee_sp",

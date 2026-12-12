@@ -10,4 +10,6 @@ Status vocabulary: proposed, approved, superseded. Only maintainers approve cons
 | D004 | proposed | Config-driven experiments and independent recall branches | Comparability and provenance |
 | D005 | proposed | Independent publication remains possible | Scientific scope not decided |
 
+| D006 | approved | Implement the first E000 adaptation with the author script’s 10 cycles and 1 ms delay, saving a readout at cycle 8 as well as cycle 10 | User authorized implementation of the proposed script-aligned comparison. Reference-size execution and acceptance criteria remain pending. |
+
 New record: ID, date, status, question, chosen option, alternatives, rationale, evidence, consequences, approval and affected protocols.

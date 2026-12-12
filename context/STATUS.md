@@ -14,9 +14,13 @@ The 100 s growth benchmark completed on Hambach using the persistent pinned PyNE
 
 Hambach array 5851 timed out at the four-hour wall limit for seeds 13–15. The last simulated time and peak memory are unknown. The runner now supports periodic warm-up progress logging.
 
+Hambach array 6145 completed the 500 s growth benchmark for seeds 13–15. All three manifests report `passed` and their benchmark SHA-256 hashes match. During simulated seconds 500–530, excitatory window rates were 7.972–8.056 Hz, inhibitory rates were 7.901–7.941 Hz, and mean E→E indegree stayed between 1001.21 and 1001.65 across window boundaries. Warm-up and timed simulation together took about 4 h 23 min to 4 h 32 min per seed. The 10 s windows took 639–715 wall seconds each and process peak RSS was about 2.51 GiB. This confirms a stable baseline over the observed windows and gives a measurement near representative connectivity. Training and recall for the full-size replication remain pending.
+
+The adapted E000 training and frozen graph-replay runner is implemented. Both 100-neuron arms ran through training, all nine recall branches per arm, and the paired analysis using local PyNEST. Eight local unit tests passed. The full-size training and replay paths have yet to run on Hambach. The protocol records runner commands and the remaining acceptance and resource decisions.
+
 ## Next milestone
-1. Agree on the adapted reference schedule and delay and lock numerical acceptance criteria, cue windows, seed policy and compute budget.
-2. Measure resource use at representative recurrent connectivity before budgeting the full run.
+1. Confirm numerical acceptance criteria, seed policy and the compute budget for the implemented E000 adaptation.
+2. Use the measured late-growth runtime and memory to budget the E000 training and recall run.
 3. Run E000 and validate it before proceeding to a spatial experiment.
 
 Draft protocols are filed under [Gallinaro baseline](../experiments/e000-gallinaro-baseline/PROTOCOL.md) and [spatial congruence](../experiments/spatial-congruence/PROTOCOL.md).

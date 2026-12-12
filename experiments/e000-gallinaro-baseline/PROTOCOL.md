@@ -1,5 +1,5 @@
 # E000 — Gallinaro baseline replication
-Status: proposed; revision 0.1
+Status: implemented for software qualification; revision 0.2. Reference-size acceptance criteria are pending.
 
 Question: can the selected Gallinaro 2022 result be reproduced before adding spatial dependence? Start with a single engram formation/recall milestone; subsequent pattern completion and association are separate acceptance milestones.
 
@@ -27,7 +27,7 @@ The author repository is pinned at `372d8915e752ee925602f58bbdf4187ec2bcd01f`. S
 
 ### Source differences to resolve before the reference run
 
-The pinned Fig. 2 and Fig. 3 single-assembly scripts each request ten training cycles. The paper’s repeated-stimulation section describes eight. The scripts use a 1 ms delay, while the general methods give 1.5 ms. The Fig. 2 script snapshots source and target IDs and leaves the spike-detector connection commented out, so its outputs alone cannot verify the firing-rate panels. Choose and record the cycle count, delay, and functional measurement for the adapted run before interpreting any replication result. [Pinned Fig. 3 single-assembly script](https://github.com/juliavg/engram_structural_plasticity/blob/372d8915e752ee925602f58bbdf4187ec2bcd01f/python-simulation/fig3_overlap_1assembly.py)
+The pinned Fig. 2 and Fig. 3 single-assembly scripts each request ten training cycles. The paper’s repeated-stimulation section describes eight. The scripts use a 1 ms delay, while the general methods give 1.5 ms. The Fig. 2 script snapshots source and target IDs and leaves the spike-detector connection commented out, so its outputs alone cannot verify the firing-rate panels. The implemented adaptation uses the script’s 1 ms delay and ten cycles, with a readout after cycle eight as well as after cycle ten. [Pinned Fig. 3 single-assembly script](https://github.com/juliavg/engram_structural_plasticity/blob/372d8915e752ee925602f58bbdf4187ec2bcd01f/python-simulation/fig3_overlap_1assembly.py)
 
 ## Proposed checks
 
@@ -55,3 +55,34 @@ python3 experiments/e000-gallinaro-baseline/run_smoke.py "$NEW_RUN_DIRECTORY" \
 python3 experiments/e000-gallinaro-baseline/smoke_metrics.py "$NEW_RUN_DIRECTORY/observations.json"
 python3 -m unittest discover -s experiments/e000-gallinaro-baseline -v
 ```
+
+## Implemented adaptation
+
+The [versioned schedule](replication_config.json) starts 10,000 excitatory and 2,500 inhibitory neurons with empty E→E connectivity. Growth lasts 500 s. Each of ten cycles has 150 s of exposure and 150 s of rest. The trained arm receives 1.05× the background drive in the assembly during exposure. The untrained arm follows the same schedule with background drive throughout. The two arms use the same seed. The first and second disjoint 10% excitatory blocks serve as the assembly and unrelated control. Using fixed labels is an adaptation for this nonspatial, exchangeable network. The simulator logs counts every 15 s and records within-block recurrent contact density at phase ends.
+
+The runner saves directed E→E graphs with contact multiplicity after growth and after cycles 8 and 10. For each graph, the recall command rebuilds the seeded network separately for blank, assembly-cue, and unrelated-cue trials. All branches start from that graph, get a 2 s background wash-in, then either continue at background for 1 s or receive a 1.05× pulse to the chosen block for 1 s. The wash-in and 1 s measurement window are study choices for this graph replay. The replay starts with fresh neuron dynamics and freezes rewiring and element growth. It verifies the reconstructed static projections, every E→E contact, and preserved element state. Saved graphs support recall after the training allocation ends. A timed-out training trajectory requires a fresh run because dynamical restart is outside this implementation.
+
+The analysis computes a structural contrast from the change in within-assembly contacts per eligible directed pair. The functional contrast uses the change in the assembly-cue response minus the blank response, measured for all excitatory neurons and for the assembly. It subtracts the matching untrained change from both contrasts. The full unrelated-cue responses are saved as a specificity diagnostic. Estimate uncertainty across independent seed pairs once the seed count and acceptance criteria are agreed.
+
+### Small end-to-end check
+
+Run from the project root using qualified PyNEST. On Hambach, set `PYTHONPATH` to the persistent pinned build before running.
+
+```bash
+(
+  set -e
+  E000=experiments/e000-gallinaro-baseline
+  REV=420f01de672170826f81475b34f23e10c8855edd
+  ROOT=$(mktemp -d)
+  for arm in trained untrained; do
+    python -u "$E000/run_replication.py" train "$ROOT/$arm" \
+      --small --seed 13 --arm "$arm" --backend-revision "$REV"
+    python -u "$E000/run_replication.py" recall "$ROOT/$arm" "$ROOT/$arm-recall" \
+      --backend-revision "$REV"
+  done
+  python "$E000/analyze_replication.py" "$ROOT/trained" "$ROOT/trained-recall" \
+    "$ROOT/untrained" "$ROOT/untrained-recall"
+)
+```
+
+For reference-size runs, omit `--small` and use a persistent output directory per arm and seed. Budget each training allocation separately from recall. The 500 s benchmark suggests approximately 60 hours per training arm if the late-growth speed holds through all 3,000 s of training and rest. Actual training throughput and the memory cost of full-size snapshots remain unmeasured. Confirm the partition limit and budget before submitting.
