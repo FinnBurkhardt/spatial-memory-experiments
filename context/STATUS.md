@@ -18,6 +18,10 @@ Hambach array 6145 completed the 500 s growth benchmark for seeds 13–15. All t
 
 The adapted E000 training and frozen graph-replay runner is implemented. Both 100-neuron arms ran through training, all nine recall branches per arm, and the paired analysis using local PyNEST. Eight local unit tests passed. The full-size training and replay paths have yet to run on Hambach. The protocol records runner commands and the remaining acceptance and resource decisions.
 
+On 2026-12-14, the maintainer reported that the threaded structural-plasticity backend on NEST `OT-test` passed 143 structural-plasticity tests, 170 threading and scheduler regression tests, and two-rank MPI coverage. The separate 2,000-neuron, 400 s formation benchmark (seed 9028, three repeats, one MPI rank) ran in median 651.94 s with one electrical thread, 207.08 s with four, and 130.52 s with eight, with one spatial matcher worker throughout. Increasing matcher workers gave little additional speedup in this workload. The timing does not establish scaling for E000. At the time of the report, replication tasks 6360_0 and 6360_1 were continuing on the single-thread backend. A future E000 comparison should pin the rebuilt backend and record the binary hash, thread counts, and phase timings. Compare biological metrics across independent runs because changing thread decomposition can change stochastic trajectories.
+
+E000 training now accepts an explicit electrical thread count and recall inherits it from the training manifest. The Hambach submission script requests eight CPUs per arm and checks small training and replay before launching the full-size run. Nine local unit tests passed and the submission script passed Bash syntax checking. The threaded E000 jobs have yet to run. The existing serial jobs continue independently.
+
 ## Next milestone
 1. Confirm numerical acceptance criteria, seed policy and the compute budget for the implemented E000 adaptation.
 2. Use the measured late-growth runtime and memory to budget the E000 training and recall run.

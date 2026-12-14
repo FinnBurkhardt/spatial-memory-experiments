@@ -13,6 +13,15 @@ class ReplicationTest(unittest.TestCase):
         self.assertEqual(config["delay_ms"], 1.0)
         self.assertEqual(config["readout_cycles"], [0, 8, 10])
 
+    def test_thread_choice_preserves_native_matching(self):
+        default = configuration(False)
+        threaded = configuration(False, threads=8)
+        self.assertEqual(default["local_num_threads"], 1)
+        self.assertEqual(threaded, {**default, "local_num_threads": 8})
+        self.assertFalse(threaded["use_gaussian_kernel"])
+        with self.assertRaises(ValueError):
+            configuration(False, threads=0)
+
     def test_within_seed_contrast_subtracts_blank_and_baseline(self):
         def arm(growth, blank_after, cue_after):
             def rates(value):

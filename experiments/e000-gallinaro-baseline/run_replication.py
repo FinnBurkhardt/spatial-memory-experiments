@@ -18,7 +18,9 @@ from run_smoke import CONFIG, ELEMENTS, build_network, states, write_json
 DIRECTORY = Path(__file__).resolve().parent
 
 
-def configuration(small):
+def configuration(small, threads=1):
+    if threads < 1:
+        raise ValueError("Electrical thread count must be positive")
     profile = "small" if small else "reference"
     schedule = json.loads((DIRECTORY / "replication_config.json").read_text())[profile]
     update_ms = CONFIG["sp_update_ms"]
@@ -34,7 +36,8 @@ def configuration(small):
     for key in ("duration_ms", "warmup_ms", "windows"):
         del cfg[key]
     return {**cfg, **schedule, "profile": profile, "training_multiplier": 1.05,
-            "cue_multiplier": 1.05, "recall_mode": "frozen_graph_replay"}
+            "cue_multiplier": 1.05, "recall_mode": "frozen_graph_replay",
+            "local_num_threads": threads}
 
 
 def setup(nest, cfg, seed):
@@ -161,6 +164,7 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     training = commands.add_parser("train")
     training.add_argument("--small", action="store_true", help="100-neuron software check")
+    training.add_argument("--threads", type=int, default=1, help="NEST electrical threads")
     training.add_argument("--arm", choices=("trained", "untrained"), required=True)
     training.add_argument("--seed", type=int, required=True)
     readout = commands.add_parser("recall")
@@ -173,7 +177,11 @@ def main():
     if args.action == "train":
         if not 0 < args.seed < 2**31:
             parser.error("--seed must be positive and below 2**31")
-        cfg, seed, arm = configuration(args.small), args.seed, args.arm
+        try:
+            cfg = configuration(args.small, args.threads)
+        except ValueError as error:
+            parser.error(str(error))
+        seed, arm = args.seed, args.arm
     else:
         source_path = args.training_dir / "manifest.json"
         source = json.loads(source_path.read_text())
