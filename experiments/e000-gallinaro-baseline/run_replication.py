@@ -169,6 +169,8 @@ def main():
     training.add_argument("--seed", type=int, required=True)
     readout = commands.add_parser("recall")
     readout.add_argument("training_dir", type=Path)
+    readout.add_argument("--allow-rebuilt-backend", action="store_true",
+                         help="allow a different binary with the same declared source revision")
     for command in (training, readout):
         command.add_argument("output", type=Path)
         command.add_argument("--backend-revision", required=True)
@@ -230,8 +232,13 @@ def main():
         if cfg["neuron_model"] not in nest.node_models:
             raise RuntimeError("The NEST build needs iaf_psc_delta")
         if source:
-            if source["backend_binary_sha256"] != digest:
+            training_digest = source["backend_binary_sha256"]
+            manifest["training_backend_binary_sha256"] = training_digest
+            manifest["replay_uses_rebuilt_backend"] = training_digest != digest
+            if training_digest != digest and not args.allow_rebuilt_backend:
                 raise RuntimeError("Recall requires the same NEST extension binary used for training")
+            if training_digest != digest:
+                print("Replaying on a rebuilt binary. Saved-graph verification remains active.", flush=True)
             files = recall(nest, args.training_dir, source, args.output)
         else:
             files = train(nest, cfg, seed, arm, args.output, manifest)
