@@ -86,3 +86,20 @@ Run from the project root using qualified PyNEST. On Hambach, set `PYTHONPATH` t
 ```
 
 For reference-size runs, omit `--small` and use a persistent output directory per arm and seed. Budget each training allocation separately from recall. The 500 s benchmark suggests approximately 60 hours per training arm if the late-growth speed holds through all 3,000 s of training and rest. Actual training throughput and the memory cost of full-size snapshots remain unmeasured. Confirm the partition limit and budget before submitting.
+
+## Exploratory partial-cue replay
+
+Use the saved baseline, cycle-8 and cycle-10 graphs for both arms. Within each checkpoint, replay a blank trial and three nested random masks at each of 10%, 20%, 30%, 50%, and 75% of assembly members. Train no new networks. Match mask IDs across checkpoints and arms. Use the existing frozen wash-in and measurement window. Add independent Poisson drive to the cued neurons at the difference between the full cue and background rates. This leaves uncued members at background drive. Verify structural and element-state invariants after every trial.
+
+Report uncued assembly rate gain above the matched blank, the fraction of uncued members with a positive spike-count difference, and off-assembly excitatory rate gain. Save per-neuron assembly counts and cue masks. The summary includes the first tested percentage for which the median mask has positive spike gain in at least 90% of uncued members. Treat this as a descriptive screening criterion. Interpret it alongside the magnitude of the uncued gain, the untrained curves and off-target activity. A null threshold field means the screen did not meet the criterion at its tested fractions. Seed 13 is one independent network result.
+
+The Hambach script runs one task per arm and checkpoint, with at most two tasks active. It uses the rebuilt backend that passed full-assembly recall.
+
+```bash
+cd "$HOME/spatial-memory-experiments"
+mkdir -p results/e000/slurm
+sbatch --partition=hamstein --output="$PWD/results/e000/slurm/%x-%A_%a.log" \
+  experiments/e000-gallinaro-baseline/run_partial_cue.slurm
+```
+
+Each completed task writes `partial-cue.json` in a fresh directory beside the original results. Read `median_curve` and `first_percent_with_90pct_uncued_gain` for the summary.

@@ -168,10 +168,15 @@ def main():
     training.add_argument("--arm", choices=("trained", "untrained"), required=True)
     training.add_argument("--seed", type=int, required=True)
     readout = commands.add_parser("recall")
-    readout.add_argument("training_dir", type=Path)
-    readout.add_argument("--allow-rebuilt-backend", action="store_true",
-                         help="allow a different binary with the same declared source revision")
-    for command in (training, readout):
+    partial = commands.add_parser("partial-cue", help="measure recruitment from partial cues")
+    partial.add_argument("--cycle", type=int, required=True, help="saved graph cycle")
+    partial.add_argument("--percent", type=int, nargs="+", default=[10, 20, 30, 50, 75])
+    partial.add_argument("--masks", type=int, default=3, help="nested random cue masks per fraction")
+    for command in (readout, partial):
+        command.add_argument("training_dir", type=Path)
+        command.add_argument("--allow-rebuilt-backend", action="store_true",
+                             help="allow a different binary with the same declared source revision")
+    for command in (training, readout, partial):
         command.add_argument("output", type=Path)
         command.add_argument("--backend-revision", required=True)
     args = parser.parse_args()
@@ -192,6 +197,17 @@ def main():
         ):
             parser.error("recall requires a completed training manifest from the supplied backend revision")
         cfg, seed, arm = source["configuration"], source["seeds"]["nest"], source["arm"]
+
+    if args.action == "partial-cue":
+        if str(args.cycle) not in source["checkpoints"]:
+            parser.error("--cycle must identify a saved training graph")
+        if args.masks < 1:
+            parser.error("--masks must be positive")
+        if len(set(args.percent)) != len(args.percent) or any(
+            not 0 < (cfg["assembly_size"] * percent + 50) // 100 < cfg["assembly_size"]
+            for percent in args.percent
+        ):
+            parser.error("--percent must specify distinct partial cue percentages")
 
     def git(*command):
         return subprocess.check_output(["git", "-C", DIRECTORY, *command], text=True).strip()
@@ -216,6 +232,10 @@ def main():
         "status": "running",
         "started_utc": datetime.now(timezone.utc).isoformat(),
     }
+    if args.action == "partial-cue":
+        manifest["partial_cue"] = {"cycle": args.cycle, "percent": args.percent,
+                                   "masks": args.masks, "mask_seed": seed}
+        manifest["source_sha256"]["partial_cue.py"] = file_hash(DIRECTORY / "partial_cue.py")
     if source:
         manifest["parent_manifest"] = {"path": str(source_path), "sha256": file_hash(source_path)}
     args.output.mkdir(parents=True, exist_ok=False)
@@ -239,7 +259,13 @@ def main():
                 raise RuntimeError("Recall requires the same NEST extension binary used for training")
             if training_digest != digest:
                 print("Replaying on a rebuilt binary. Saved-graph verification remains active.", flush=True)
-            files = recall(nest, args.training_dir, source, args.output)
+            if args.action == "partial-cue":
+                from partial_cue import sweep
+
+                files = sweep(nest, args.training_dir, source, args.output,
+                              args.cycle, args.percent, args.masks)
+            else:
+                files = recall(nest, args.training_dir, source, args.output)
         else:
             files = train(nest, cfg, seed, arm, args.output, manifest)
         manifest["artifacts"] = {file.name: file_hash(file) for file in files}
