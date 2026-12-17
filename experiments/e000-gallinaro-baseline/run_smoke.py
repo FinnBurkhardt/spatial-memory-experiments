@@ -65,18 +65,28 @@ def states(excitatory):
     return excitatory.get("synaptic_elements")
 
 
-def build_network(nest, seed, cfg, before_devices=None, split_control=False):
+def build_network(nest, seed, cfg, before_devices=None, split_control=False, spatial_positions=None):
     nest.ResetKernel()
     nest.resolution = cfg["resolution_ms"]
     nest.local_num_threads = cfg["local_num_threads"]
     nest.rng_seed = seed
     nest.structural_plasticity_update_interval = cfg["sp_update_ms"]
 
+    position_args = ({}, {})
+    if spatial_positions is not None:
+        position_args = tuple(
+            {"positions": nest.spatial.free(pos=(coordinates - 0.5).tolist(),
+                                            extent=[1.0, 1.0], edge_wrap=True)}
+            for coordinates in spatial_positions
+        )
     exc = nest.Create(cfg["neuron_model"], cfg["n_excitatory"], params={
         **cfg["neuron_parameters"],
         "synaptic_elements": {name: cfg["elements"].copy() for name in ELEMENTS},
-    })
-    inh = nest.Create(cfg["neuron_model"], cfg["n_inhibitory"], params=cfg["neuron_parameters"])
+    }, **position_args[0])
+    inh = nest.Create(cfg["neuron_model"], cfg["n_inhibitory"], params=cfg["neuron_parameters"],
+                      **position_args[1])
+    all_neurons = (exc + inh if spatial_positions is None
+                   else nest.NodeCollection(exc.tolist() + inh.tolist()))
     assembly = exc[:cfg["assembly_size"]]
     positive = {"weight": cfg["weight_mv"], "delay": cfg["delay_ms"]}
     negative = {**positive, "weight": -cfg["inhibition_ratio"] * cfg["weight_mv"]}
@@ -86,19 +96,23 @@ def build_network(nest, seed, cfg, before_devices=None, split_control=False):
         "rule": "fixed_indegree", "indegree": cfg["static_indegrees"]["EI"],
         "allow_autapses": cfg["allow_autapses"],
     }, "ei_fixed")
-    nest.Connect(inh, exc + inh, {
+    nest.Connect(inh, all_neurons, {
         "rule": "fixed_indegree", "indegree": cfg["static_indegrees"]["IX"],
         "allow_autapses": cfg["allow_autapses"],
     }, "ix_fixed")
     extra = before_devices(exc, inh) if before_devices else None
     size = cfg["assembly_size"]
-    drive = nest.Create("poisson_generator", 3 if split_control else 2, {"rate": cfg["background_hz"]})
-    nest.Connect(drive[0], assembly, syn_spec=positive)
-    if split_control:
-        nest.Connect(drive[1], exc[size:2 * size], syn_spec=positive)
-        nest.Connect(drive[2], exc[2 * size:] + inh, syn_spec=positive)
+    if spatial_positions is not None:
+        drive = nest.Create("poisson_generator", params={"rate": cfg["background_hz"]})
+        nest.Connect(drive, all_neurons, syn_spec=positive)
     else:
-        nest.Connect(drive[1], exc[size:] + inh, syn_spec=positive)
+        drive = nest.Create("poisson_generator", 3 if split_control else 2, {"rate": cfg["background_hz"]})
+        nest.Connect(drive[0], assembly, syn_spec=positive)
+        if split_control:
+            nest.Connect(drive[1], exc[size:2 * size], syn_spec=positive)
+            nest.Connect(drive[2], exc[2 * size:] + inh, syn_spec=positive)
+        else:
+            nest.Connect(drive[1], exc[size:] + inh, syn_spec=positive)
     nest.structural_plasticity_synapses = {
         "ee": {
             "synapse_model": "ee_sp",
@@ -107,11 +121,13 @@ def build_network(nest, seed, cfg, before_devices=None, split_control=False):
             "allow_autapses": cfg["allow_autapses"],
         },
     }
-    nest.EnableStructuralPlasticity(**{
-        key: cfg[key] for key in (
-            "use_gaussian_kernel", "spatial_matching_algorithm", "spatial_preference_sampler"
-        )
-    })
+    settings = {key: cfg[key] for key in (
+        "use_gaussian_kernel", "spatial_matching_algorithm", "spatial_preference_sampler"
+    )}
+    if spatial_positions is not None:
+        settings["gaussian_kernel_sigma"] = cfg["gaussian_kernel_sigma"]
+        settings["max_distance"] = float("inf")
+    nest.EnableStructuralPlasticity(**settings)
     return exc, inh, assembly, drive, extra
 
 
